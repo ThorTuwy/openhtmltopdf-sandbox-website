@@ -1,0 +1,81 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const storageKey = 'openhtmltopdf-theme';
+---
+
+<button
+	id="theme-toggle"
+	class="control icon-button theme-toggle"
+	type="button"
+	data-storage-key={storageKey}
+	aria-label="Switch to night theme"
+	title="Switch to night theme"
+>
+	<span class="icon-wrap icon-moon" aria-hidden="true">
+		<Icon name="material-symbols:dark-mode" class="icon" />
+	</span>
+	<span class="icon-wrap icon-sun" aria-hidden="true">
+		<Icon name="material-symbols:light-mode" class="icon" />
+	</span>
+</button>
+
+<style>
+	.icon-wrap {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.icon-sun {
+		display: none;
+	}
+
+	:global(:root[data-theme='dark']) .icon-sun {
+		display: inline-flex;
+	}
+
+	:global(:root[data-theme='dark']) .icon-moon {
+		display: none;
+	}
+</style>
+
+<script>
+	const root = document.documentElement;
+	const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+	const storageKey = toggle?.dataset.storageKey ?? 'openhtmltopdf-theme';
+	const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+	const syncToggle = () => {
+		if (!toggle) return;
+
+		const isDark = root.dataset.theme === 'dark';
+		const label = isDark ? 'Switch to light theme' : 'Switch to night theme';
+
+		toggle.setAttribute('aria-label', label);
+		toggle.setAttribute('title', label);
+	};
+
+	syncToggle();
+
+	toggle?.addEventListener('click', () => {
+		const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+
+		root.dataset.theme = nextTheme;
+
+		try {
+			localStorage.setItem(storageKey, nextTheme);
+		} catch {}
+
+		syncToggle();
+	});
+
+	mediaQuery.addEventListener('change', (event) => {
+		try {
+			if (localStorage.getItem(storageKey)) return;
+		} catch {}
+
+		root.dataset.theme = event.matches ? 'dark' : 'light';
+		syncToggle();
+	});
+</script>

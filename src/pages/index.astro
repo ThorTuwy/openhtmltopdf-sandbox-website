@@ -1,16 +1,32 @@
 ---
+import packageJson from '../../package.json';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Topbar from '../components/Topbar.astro';
+import EditorPane from '../components/EditorPane.astro';
+import PdfPreview from '../components/PdfPreview.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout title="OpenHTMLtoPDF">
+	<Topbar version={packageJson.version} />
+
+	<main class="workspace">
+		<EditorPane />
+		<PdfPreview />
+	</main>
+</BaseLayout>
+
+<style>
+	.workspace {
+		flex: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 1px;
+		background: var(--border);
+	}
+
+	@media (max-width: 700px) {
+		.workspace {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

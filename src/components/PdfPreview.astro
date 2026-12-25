@@ -1,0 +1,70 @@
+---
+import Pane from './Pane.astro';
+---
+
+<Pane label="PDF Preview" toolbarAlign="between">
+	<Fragment slot="toolbar">
+		<button id="render-pdf" class="control control--primary" type="button">Render PDF</button>
+		<button
+			id="toggle-logs"
+			class="control"
+			type="button"
+			aria-expanded="false"
+			aria-controls="preview-logs"
+		>
+			Logs
+		</button>
+	</Fragment>
+
+	<pre id="preview-logs" class="log-panel" hidden></pre>
+</Pane>
+
+<style>
+	.log-panel {
+		margin: 0;
+		padding: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 4px;
+		background: var(--panel);
+		color: var(--text);
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 0.8rem;
+		white-space: pre-wrap;
+	}
+</style>
+
+<script>
+	const renderButton = document.querySelector<HTMLButtonElement>('#render-pdf');
+	const logsButton = document.querySelector<HTMLButtonElement>('#toggle-logs');
+	const logPanel = document.querySelector<HTMLPreElement>('#preview-logs');
+	const logLines: string[] = [];
+
+	const updateLogs = () => {
+		if (logPanel) {
+			logPanel.textContent = logLines.length > 0 ? logLines.join('\n') : 'No logs yet.';
+		}
+	};
+
+	updateLogs();
+
+	logsButton?.addEventListener('click', () => {
+		if (!logPanel) return;
+
+		const isOpen = logPanel.hidden==true;
+
+		logPanel.hidden = !isOpen;
+		logsButton.classList.toggle('is-active', isOpen);
+		logsButton.setAttribute('aria-expanded', String(isOpen));
+	});
+
+	renderButton?.addEventListener('click', () => {
+		logLines.push('Render requested. PDF rendering is not connected yet.');
+		updateLogs();
+
+		if (logPanel && logsButton) {
+			logPanel.hidden = false;
+			logsButton.classList.add('is-active');
+			logsButton.setAttribute('aria-expanded', 'true');
+		}
+	});
+</script>

@@ -1,0 +1,65 @@
+---
+interface Props {
+	label: string;
+	toolbarAlign?: 'start' | 'between';
+}
+
+const { label, toolbarAlign = 'start' } = Astro.props;
+---
+
+<section class="pane" aria-label={label}>
+	<div class:list={['pane-toolbar', { 'pane-toolbar--between': toolbarAlign === 'between' }]}>
+		<slot name="toolbar" />
+	</div>
+
+	<div class="pane-content">
+		<slot />
+	</div>
+</section>
+
+<style>
+	.pane {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		background: var(--bg);
+	}
+
+	.pane-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 42px;
+		padding: 0.4rem 0.75rem;
+		background: var(--panel);
+		border-bottom: 1px solid var(--border);
+	}
+
+	.pane-toolbar--between {
+		justify-content: space-between;
+	}
+
+	.pane-toolbar :global(.control) {
+		padding: 0.25rem 0.55rem;
+		font-size: 0.8rem;
+	}
+
+	.pane-content {
+		flex: 1;
+		padding: 1rem;
+	}
+
+	@media (max-width: 900px) {
+		.pane-toolbar {
+			gap: 0.25rem;
+			min-height: 36px;
+			padding: 0.3rem 0.5rem;
+		}
+
+		.pane-toolbar :global(.control) {
+			padding: 0.2rem 0.4rem;
+			font-size: 0.74rem;
+		}
+	}
+</style>

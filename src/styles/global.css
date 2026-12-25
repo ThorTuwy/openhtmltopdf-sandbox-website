@@ -1,0 +1,106 @@
+:root {
+	color-scheme: light;
+	--bg: #ffffff;
+	--panel: #fafafa;
+	--text: #1a1a1a;
+	--muted: #666666;
+	--border: #d4d4d4;
+	--button: #f0f0f0;
+	--button-hover: #e4e4e4;
+	--active-bg: #1a1a1a;
+	--active-text: #ffffff;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #121212;
+	--panel: #181818;
+	--text: #eeeeee;
+	--muted: #a3a3a3;
+	--border: #333333;
+	--button: #222222;
+	--button-hover: #2e2e2e;
+	--active-bg: #eeeeee;
+	--active-text: #121212;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+html,
+body {
+	margin: 0;
+}
+
+body {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	background: var(--bg);
+	color: var(--text);
+	font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
+}
+
+/* Shared controls */
+.control {
+	display: inline-block;
+	padding: 0.3rem 0.65rem;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--button);
+	color: var(--text);
+	font: inherit;
+	font-size: 0.85rem;
+	line-height: 1.4;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.control:hover {
+	background: var(--button-hover);
+}
+
+.control:focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: 2px;
+}
+
+.control.is-active,
+.control.is-active:hover {
+	border-color: var(--active-bg);
+	background: var(--active-bg);
+	color: var(--active-text);
+}
+
+.control--primary {
+	border-color: var(--active-bg);
+	background: var(--active-bg);
+	color: var(--active-text);
+	font-weight: 600;
+}
+
+.control--primary:hover {
+	background: var(--active-bg);
+	opacity: 0.85;
+}
+
+.icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+}
+
+.icon {
+	width: 17px;
+	height: 17px;
+}

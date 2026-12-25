@@ -1,0 +1,36 @@
+---
+import Pane from './Pane.astro';
+
+const examples = ['Example 1', 'Example 2', 'Example 3', 'Example 4'];
+---
+
+<Pane label="Editor">
+	<Fragment slot="toolbar">
+		{
+			examples.map((example, index) => (
+				<button
+					class:list={['control', 'example-button', { 'is-active': index === 0 }]}
+					type="button"
+					aria-pressed={index === 0 ? 'true' : 'false'}
+				>
+					{example}
+				</button>
+			))
+		}
+	</Fragment>
+</Pane>
+
+<script>
+	const buttons = [...document.querySelectorAll<HTMLButtonElement>('.example-button')];
+
+	buttons.forEach((button) => {
+		button.addEventListener('click', () => {
+			buttons.forEach((item) => {
+				const isActive = item === button;
+
+				item.classList.toggle('is-active', isActive);
+				item.setAttribute('aria-pressed', String(isActive));
+			});
+		});
+	});
+</script>

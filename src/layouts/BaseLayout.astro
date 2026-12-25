@@ -1,0 +1,50 @@
+---
+import '../styles/global.css';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = 'OpenHTMLtoPDF',
+	description = 'A simple OpenHTMLtoPDF sandbox for editing HTML and previewing the rendered PDF output.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content={description} />
+		<meta name="color-scheme" content="light dark" />
+		<title>{title}</title>
+		<script is:inline>
+			(() => {
+				const root = document.documentElement;
+				let storedTheme = null;
+
+				try {
+					storedTheme = localStorage.getItem('openhtmltopdf-theme');
+				} catch {}
+
+				const prefersDark =
+					window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+
+				root.dataset.theme =
+					storedTheme === 'light' || storedTheme === 'dark'
+						? storedTheme
+						: prefersDark
+							? 'dark'
+							: 'light';
+			})();
+		</script>
+	</head>
+	<body>
+		<slot />
+	</body>
+</html>
