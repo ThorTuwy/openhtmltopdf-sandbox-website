@@ -1,5 +1,6 @@
 ---
 import Pane from './Pane.astro';
+import { USER_SLOT_COUNT } from '../scripts/userSlots';
 
 const exampleFiles = import.meta.glob('../examples/*.html', {
 	query: '?raw',
@@ -18,6 +19,10 @@ const examples = Object.entries(exampleFiles)
 	});
 
 const examplesJson = JSON.stringify(examples.map((example) => example.html)).replace(/</g, '\\u003c');
+const slots = Array.from({ length: USER_SLOT_COUNT }, (_, index) => ({
+	label: `User Slot ${index + 1}`,
+	index,
+}));
 ---
 
 <Pane label="Editor" flush>
@@ -34,6 +39,20 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 				</button>
 			))
 		}
+		<span class="toolbar-divider" aria-hidden="true"></span>
+		{
+			slots.map((slot) => (
+				<button
+					class="control slot-button"
+					type="button"
+					aria-pressed="false"
+					data-slot-index={slot.index}
+					title="Loads this slot, edits are saved locally."
+				>
+					{slot.label}
+				</button>
+			))
+		}
 	</Fragment>
 
 	<div id="editor" class="editor"></div>
@@ -41,6 +60,12 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 </Pane>
 
 <style>
+	.toolbar-divider {
+		width: 1px;
+		height: 1.1rem;
+		background: var(--border);
+	}
+
 	.editor {
 		flex: 1;
 		min-height: 0;
@@ -66,19 +91,22 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 	import { indentWithTab } from '@codemirror/commands';
 	import { oneDark } from '@codemirror/theme-one-dark';
 	import { registerEditorView, setActiveExample } from '../scripts/editorState';
+	import { DEFAULT_USER_SLOT_CONTENT, readUserSlot, saveUserSlot } from '../scripts/userSlots';
 
 	const themeCompartment = new Compartment();
 	const getTheme = () => (document.documentElement.dataset.theme === 'dark' ? oneDark : []);
 
 	const editorElement = document.querySelector<HTMLElement>('#editor');
 	const examplesElement = document.querySelector<HTMLScriptElement>('#editor-examples');
-	const buttons = [...document.querySelectorAll<HTMLButtonElement>('.example-button')];
+	const exampleButtons = [...document.querySelectorAll<HTMLButtonElement>('.example-button')];
+	const slotButtons = [...document.querySelectorAll<HTMLButtonElement>('.slot-button')];
 
 	if (!editorElement || !examplesElement) {
 		throw new Error('Editor or examples missing from DOM');
 	}
 
 	const exampleDocs: string[] = JSON.parse(examplesElement.textContent ?? '[]');
+	let activeUserSlot: number | null = null;
 	let activeIndex = 0;
 
 	const view = new EditorView({
@@ -95,12 +123,34 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 				spellcheck: 'false',
 			}),
 			keymap.of([indentWithTab]),
+			EditorView.updateListener.of((update) => {
+				if (update.docChanged && activeUserSlot !== null) {
+					saveUserSlot(activeUserSlot, update.state.doc.toString());
+				}
+			}),
 		],
 		parent: editorElement,
 	});
 
+	const syncActiveButtons = () => {
+		exampleButtons.forEach((button, index) => {
+			const isActive = activeUserSlot === null && index === activeIndex;
+
+			button.classList.toggle('is-active', isActive);
+			button.setAttribute('aria-pressed', String(isActive));
+		});
+
+		slotButtons.forEach((button, index) => {
+			const isActive = activeUserSlot === index;
+
+			button.classList.toggle('is-active', isActive);
+			button.setAttribute('aria-pressed', String(isActive));
+		});
+	};
+
 	registerEditorView(view);
-	setActiveExample(buttons[activeIndex]?.textContent?.trim() || 'example');
+	setActiveExample(exampleButtons[activeIndex]?.textContent?.trim() || 'example');
+	syncActiveButtons();
 
 	new MutationObserver(() => {
 		view.dispatch({
@@ -111,10 +161,11 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 		attributeFilter: ['data-theme'],
 	});
 
-	buttons.forEach((button, index) => {
+	exampleButtons.forEach((button, index) => {
 		button.addEventListener('click', () => {
-			if (index === activeIndex) return;
+			if (activeUserSlot === null && index === activeIndex) return;
 
+			activeUserSlot = null;
 			activeIndex = index;
 			setActiveExample(button.textContent?.trim() || 'example');
 
@@ -124,12 +175,35 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 				scrollIntoView: true,
 			});
 
-			buttons.forEach((item, itemIndex) => {
-				const isActive = itemIndex === index;
+			syncActiveButtons();
+		});
+	});
 
-				item.classList.toggle('is-active', isActive);
-				item.setAttribute('aria-pressed', String(isActive));
+	slotButtons.forEach((button, index) => {
+		button.addEventListener('click', () => {
+			if (activeUserSlot === index) return;
+
+			const stored = readUserSlot(index);
+			const isEmpty = stored === null || stored.trim() === '';
+			const nextContent = isEmpty ? DEFAULT_USER_SLOT_CONTENT : stored;
+
+			activeUserSlot = null;
+
+			if (isEmpty) {
+				saveUserSlot(index, nextContent);
+			}
+
+
+			view.dispatch({
+				changes: { from: 0, to: view.state.doc.length, insert: nextContent },
+				selection: { anchor: 0 },
+				scrollIntoView: true,
 			});
+
+			activeUserSlot = index;
+			activeIndex = -1;
+			setActiveExample(button.textContent?.trim() || `User Slot ${index + 1}`);
+			syncActiveButtons();
 		});
 	});
 
