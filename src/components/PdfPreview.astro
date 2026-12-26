@@ -6,24 +6,24 @@ import Pane from './Pane.astro';
 	<Fragment slot="toolbar">
 		<div class="render-group">
 			<button id="render-pdf" class="control control--primary" type="button">Render PDF</button>
-			<a
-				class="cheerpj-credit"
-				href="https://cheerpj.com"
-				target="_blank"
-				rel="noopener noreferrer"
+			<button
+				id="toggle-logs"
+				class="control"
+				type="button"
+				aria-expanded="false"
+				aria-controls="preview-logs"
 			>
-				Built with CheerpJ
-			</a>
+				Logs
+			</button>
 		</div>
-		<button
-			id="toggle-logs"
-			class="control"
-			type="button"
-			aria-expanded="false"
-			aria-controls="preview-logs"
+		<a
+			class="cheerpj-credit"
+			href="https://cheerpj.com"
+			target="_blank"
+			rel="noopener noreferrer"
 		>
-			Logs
-		</button>
+			Built with CheerpJ
+		</a>
 	</Fragment>
 
 	<div class="preview-area">
