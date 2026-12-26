@@ -112,6 +112,7 @@
                     <exclude>META-INF/*.DSA</exclude>
                     <exclude>META-INF/*.RSA</exclude>
                     <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/services/javax.imageio.spi.*</exclude>
                   </excludes>
                 </filter>
               </filters>
