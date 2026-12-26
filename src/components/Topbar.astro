@@ -7,11 +7,19 @@ interface Props {
 	githubUrl?: string;
 }
 
-const { version, githubUrl = 'https://github.com/danfickle/openhtmltopdf' } = Astro.props;
+const { version, githubUrl = 'https://github.com/openhtmltopdf/openhtmltopdf' } = Astro.props;
+const repoUrl = 'https://github.com/ThorTuwy/openhtmltopdf-sandbox-website';
 ---
 
 <header class="topbar">
-	<span class="brand">OpenHTMLtoPDF</span>
+	<a
+		class="brand"
+		href={repoUrl}
+		target="_blank"
+		rel="noopener noreferrer"
+	>
+		OpenHTMLtoPDF Sandbox
+	</a>
 
 	<div class="controls">
 		<span class="version-tag">v{version}</span>
@@ -42,7 +50,13 @@ const { version, githubUrl = 'https://github.com/danfickle/openhtmltopdf' } = As
 	}
 
 	.brand {
+		color: inherit;
 		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.brand:hover {
+		text-decoration: underline;
 	}
 
 	.controls {
