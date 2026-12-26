@@ -9,9 +9,6 @@ const exampleFiles = import.meta.glob('../examples/*.html', {
 
 const examples = Object.entries(exampleFiles)
 	.sort(([a], [b]) => {
-		if (a.endsWith('/hello-world.html')) return -1;
-		if (b.endsWith('/hello-world.html')) return  1;
-
 		return a.localeCompare(b, undefined, { numeric: true });
 	})
 	.map(([path, html]) => {
