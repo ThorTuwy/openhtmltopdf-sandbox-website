@@ -90,9 +90,27 @@
             </goals>
             <configuration>
               <createDependencyReducedPom>false</createDependencyReducedPom>
+              <minimizeJar>true</minimizeJar>
               <filters>
                 <filter>
-                  <artifact>org.apache.xmlgraphics:batik-bridge</artifact>
+                  <artifact>commons-logging:commons-logging</artifact>
+                  <includes>
+                    <include>org/apache/commons/logging/**</include>
+                  </includes>
+                </filter>
+                <filter>
+                  <artifact>com.ibm.icu:icu4j</artifact>
+                  <includes>
+                    <include>com/ibm/icu/**/*.class</include>
+                    <include>com/ibm/icu/impl/data/icudata/ubidi.icu</include>
+                  </includes>
+                </filter>
+                <filter>
+                  <artifact>org.apache.xmlgraphics:*</artifact>
+                  <includes>
+                    <include>org/apache/batik/**</include>
+                    <include>org/apache/xmlgraphics/**</include>
+                  </includes>
                   <excludes>
                     <exclude>org/apache/batik/bridge/CursorManager*.class</exclude>
                   </excludes>
