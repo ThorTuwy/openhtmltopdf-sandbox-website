@@ -63,6 +63,7 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 	import { keymap } from '@codemirror/view';
 	import { indentWithTab } from '@codemirror/commands';
 	import { oneDark } from '@codemirror/theme-one-dark';
+	import { registerEditorView } from '../scripts/editorState';
 
 	const themeCompartment = new Compartment();
 	const getTheme = () => (document.documentElement.dataset.theme === 'dark' ? oneDark : []);
@@ -95,6 +96,8 @@ const examplesJson = JSON.stringify(examples.map((example) => example.html)).rep
 		],
 		parent: editorElement,
 	});
+
+	registerEditorView(view);
 
 	new MutationObserver(() => {
 		view.dispatch({

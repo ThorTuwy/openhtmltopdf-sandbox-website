@@ -2,9 +2,19 @@
 import Pane from './Pane.astro';
 ---
 
-<Pane label="PDF Preview" toolbarAlign="between">
+<Pane label="PDF Preview" toolbarAlign="between" flush>
 	<Fragment slot="toolbar">
-		<button id="render-pdf" class="control control--primary" type="button">Render PDF</button>
+		<div class="render-group">
+			<button id="render-pdf" class="control control--primary" type="button">Render PDF</button>
+			<a
+				class="cheerpj-credit"
+				href="https://cheerpj.com"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Built with CheerpJ
+			</a>
+		</div>
 		<button
 			id="toggle-logs"
 			class="control"
@@ -16,55 +26,244 @@ import Pane from './Pane.astro';
 		</button>
 	</Fragment>
 
-	<pre id="preview-logs" class="log-panel" hidden></pre>
+	<div class="preview-area">
+		<div id="preview-logs" class="log-panel" hidden></div>
+		<iframe id="pdf-preview" class="pdf-preview" title="Rendered PDF preview" hidden></iframe>
+	</div>
 </Pane>
 
 <style>
-	.log-panel {
-		margin: 0;
-		padding: 0.75rem;
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		background: var(--panel);
+	.render-group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+
+	.cheerpj-credit {
+		color: var(--muted);
+		font-size: 0.75rem;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.cheerpj-credit:hover {
 		color: var(--text);
-		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-		font-size: 0.8rem;
-		white-space: pre-wrap;
+		text-decoration: underline;
+	}
+
+	.preview-area {
+		display: grid;
+		flex: 1;
+		grid-template-rows: minmax(0, 1fr);
+		min-height: 0;
+	}
+
+	.preview-area.logs-open {
+		grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.log-panel {
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+		border: 0;
+		border-bottom: 1px solid var(--border);
+		background: var(--panel);
+	}
+
+	.log-panel :global(.cm-editor) {
+		height: 100%;
+		font-size: 13px;
+	}
+
+	.log-panel :global(.cm-focused) {
+		outline: none;
+	}
+
+	.pdf-preview {
+		display: block;
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+		border: 0;
+		background: var(--bg);
+	}
+
+	.control:disabled {
+		opacity: 0.65;
+		cursor: wait;
 	}
 </style>
 
 <script>
+	import { basicSetup, EditorView } from 'codemirror';
+	import { Compartment, EditorState } from '@codemirror/state';
+	import { oneDark } from '@codemirror/theme-one-dark';
+	import { getEditorHtml } from '../scripts/editorState';
+
+	type CheerpJRenderer = {
+		renderPdf(html: string, outputPath: string): Promise<string>;
+	};
+
+	const JAR_PATH = '/app/jars/openhtmltopdf-renderer.jar';
+	const OUTPUT_PATH = '/files/output.pdf';
+
 	const renderButton = document.querySelector<HTMLButtonElement>('#render-pdf');
 	const logsButton = document.querySelector<HTMLButtonElement>('#toggle-logs');
-	const logPanel = document.querySelector<HTMLPreElement>('#preview-logs');
-	const logLines: string[] = [];
+	const logPanel = document.querySelector<HTMLElement>('#preview-logs');
+	const previewArea = document.querySelector<HTMLElement>('.preview-area');
+	const previewFrame = document.querySelector<HTMLIFrameElement>('#pdf-preview');
 
-	const updateLogs = () => {
-		if (logPanel) {
-			logPanel.textContent = logLines.length > 0 ? logLines.join('\n') : 'No logs yet.';
+	if (!renderButton || !logsButton || !logPanel || !previewArea || !previewFrame) {
+		throw new Error('PDF preview elements missing from DOM');
+	}
+
+	let rendererPromise: Promise<CheerpJRenderer> | null = null;
+	let currentObjectUrl: string | null = null;
+
+	const logThemeCompartment = new Compartment();
+	const getLogTheme = () => (document.documentElement.dataset.theme === 'dark' ? oneDark : []);
+
+	const logsView = new EditorView({
+		doc: 'No logs yet.',
+		extensions: [
+			basicSetup,
+			logThemeCompartment.of(getLogTheme()),
+			EditorState.readOnly.of(true),
+			EditorView.editable.of(false),
+			EditorView.lineWrapping,
+			EditorView.contentAttributes.of({
+				'aria-label': 'Render logs',
+				'aria-readonly': 'true',
+			}),
+		],
+		parent: logPanel,
+	});
+
+	new MutationObserver(() => {
+		logsView.dispatch({
+			effects: logThemeCompartment.reconfigure(getLogTheme()),
+		});
+	}).observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ['data-theme'],
+	});
+
+	const setLogsText = (text: string) => {
+		logsView.dispatch({
+			changes: { from: 0, to: logsView.state.doc.length, insert: text },
+		});
+		logsView.scrollDOM.scrollTop = 0;
+	};
+
+	const setLogsOpen = (open: boolean) => {
+		logPanel.hidden = !open;
+		previewArea.classList.toggle('logs-open', open);
+		logsButton.classList.toggle('is-active', open);
+		logsButton.setAttribute('aria-expanded', String(open));
+
+		if (open) {
+			requestAnimationFrame(() => logsView.requestMeasure());
 		}
 	};
 
-	updateLogs();
-
-	logsButton?.addEventListener('click', () => {
-		if (!logPanel) return;
-
-		const isOpen = logPanel.hidden==true;
-
-		logPanel.hidden = !isOpen;
-		logsButton.classList.toggle('is-active', isOpen);
-		logsButton.setAttribute('aria-expanded', String(isOpen));
+	logsButton.addEventListener('click', () => {
+		setLogsOpen(logPanel.hidden===true);
 	});
 
-	renderButton?.addEventListener('click', () => {
-		logLines.push('Render requested. PDF rendering is not connected yet.');
-		updateLogs();
+	const loadRenderer = () => {
+		if (!rendererPromise) {
+			rendererPromise = (async () => {
+				if (typeof cheerpjInit !== 'function') {
+					throw new Error('CheerpJ loader is not available.');
+				}
 
-		if (logPanel && logsButton) {
-			logPanel.hidden = false;
-			logsButton.classList.add('is-active');
-			logsButton.setAttribute('aria-expanded', 'true');
+				await cheerpjInit();
+
+				if (typeof cheerpjRunLibrary !== 'function' || typeof cjFileBlob !== 'function') {
+					throw new Error('CheerpJ runtime is not available.');
+				}
+
+				const lib = await cheerpjRunLibrary(JAR_PATH);
+				const renderer = await lib.com.openhtmltopdf.renderer.PdfRenderer;
+
+				if (!renderer || typeof renderer.renderPdf !== 'function') {
+					throw new Error('PdfRenderer.renderPdf is not available in the JAR.');
+				}
+
+				return renderer as CheerpJRenderer;
+			})().catch((error) => {
+				rendererPromise = null;
+				throw error;
+			});
+		}
+
+		return rendererPromise;
+	};
+
+	const errorMessage = (error: unknown) => {
+		if (error && typeof error === 'object' && 'message' in error) {
+			const message = String((error as { message?: unknown }).message ?? '');
+			if (message) return message;
+		}
+		return String(error);
+	};
+
+	const showLogs = (text: string) => {
+		setLogsText(text.trim() ? text : 'No diagnostics.');
+	};
+
+	renderButton.addEventListener('click', async () => {
+		if (renderButton.disabled) return;
+
+		const html = getEditorHtml();
+
+		renderButton.disabled = true;
+		renderButton.textContent = 'Loading CheerpJ…';
+
+		try {
+			if (!html.trim()) {
+				throw new Error('FATAL: No content provided!');
+			}
+
+			const renderer = await loadRenderer();
+			renderButton.textContent = 'Rendering…';
+
+			const result = await renderer.renderPdf(html, OUTPUT_PATH);
+			const logs = typeof result === 'string' ? result : String(result ?? '');
+
+			showLogs(logs);
+
+			if (logs.trimStart().startsWith('FATAL:')) {
+				setLogsOpen(true);
+				return;
+			}
+
+			if (typeof cjFileBlob !== 'function') {
+				throw new Error('cjFileBlob is not available.');
+			}
+
+			const fileBlob = await cjFileBlob(OUTPUT_PATH);
+			const pdfBlob = new Blob([fileBlob], { type: 'application/pdf' });
+			const nextObjectUrl = URL.createObjectURL(pdfBlob);
+			const previousObjectUrl = currentObjectUrl;
+
+			currentObjectUrl = nextObjectUrl;
+			previewFrame.src = nextObjectUrl;
+			previewFrame.hidden = false;
+
+			if (previousObjectUrl) {
+				URL.revokeObjectURL(previousObjectUrl);
+			}
+		} catch (error) {
+			const message = errorMessage(error);
+			showLogs(message.startsWith('FATAL:') ? message : `FATAL: ${message}`);
+			setLogsOpen(true);
+		} finally {
+			renderButton.disabled = false;
+			renderButton.textContent = 'Render PDF';
 		}
 	});
 </script>

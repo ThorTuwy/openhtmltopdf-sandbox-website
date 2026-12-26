@@ -1,13 +1,13 @@
 ---
-import packageJson from '../../package.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Topbar from '../components/Topbar.astro';
 import EditorPane from '../components/EditorPane.astro';
 import PdfPreview from '../components/PdfPreview.astro';
+import { openHtmlVersion } from '../lib/openhtmlVersion';
 ---
 
 <BaseLayout title="OpenHTMLtoPDF">
-	<Topbar version={packageJson.version} />
+	<Topbar version={openHtmlVersion} />
 
 	<main class="workspace">
 		<EditorPane />
