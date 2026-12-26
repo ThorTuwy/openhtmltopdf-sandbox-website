@@ -103,6 +103,7 @@ import Pane from './Pane.astro';
 	import { basicSetup, EditorView } from 'codemirror';
 	import { Compartment, EditorState } from '@codemirror/state';
 	import { oneDark } from '@codemirror/theme-one-dark';
+	import { CHEERPJ_PRELOAD_RESOURCES } from '../scripts/cheerpjPreloadResources';
 	import { getActiveExampleName, getEditorHtml } from '../scripts/editorState';
 
 	type CheerpJRenderer = {
@@ -216,7 +217,7 @@ import Pane from './Pane.astro';
 					throw new Error('CheerpJ loader is not available.');
 				}
 
-				await cheerpjInit();
+				await cheerpjInit({ preloadResources: CHEERPJ_PRELOAD_RESOURCES });
 
 				if (typeof cheerpjRunLibrary !== 'function' || typeof cjFileBlob !== 'function') {
 					throw new Error('CheerpJ runtime is not available.');
@@ -268,7 +269,7 @@ import Pane from './Pane.astro';
 	const ensureEmbedPdfViewer = async () => {
 		await loadEmbedPdf();
 
-		if (previewViewer.viewer) {
+		if (embedPdfReady && previewViewer.viewer) {
 			return previewViewer.viewer;
 		}
 
@@ -276,11 +277,11 @@ import Pane from './Pane.astro';
 			previewViewer.addEventListener('epdf:ready', () => resolve(), { once: true });
 		});
 
-		previewViewer.hidden = false;
 		previewViewer.config = {
 			theme: getViewerTheme(),
 			layout: (layout) => layout.tabs('always'),
 		};
+		previewViewer.hidden = false;
 
 		await ready;
 
@@ -291,6 +292,35 @@ import Pane from './Pane.astro';
 		embedPdfReady = true;
 		return previewViewer.viewer;
 	};
+
+	const schedulePrewarm = () => {
+		const connection = (
+			navigator as Navigator & { connection?: { saveData?: boolean } }
+		).connection;
+
+		if (connection?.saveData) return;
+
+		const start = () => {
+			void loadRenderer().catch(() => {});
+			void loadEmbedPdf().catch(() => {});
+		};
+
+		const run = () => {
+			if ('requestIdleCallback' in window) {
+				window.requestIdleCallback(start, { timeout: 1000 });
+			} else {
+				setTimeout(start, 200);
+			}
+		};
+
+		if (document.readyState === 'loading') {
+			window.addEventListener('DOMContentLoaded', run, { once: true });
+		} else {
+			run();
+		}
+	};
+
+	schedulePrewarm();
 
 	renderButton.addEventListener('click', async () => {
 		if (renderButton.disabled) return;
