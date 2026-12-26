@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build:jar": "mvn -q -f java-lib/openhtmltopdf-renderer/pom.xml package && cp java-lib/openhtmltopdf-renderer/target/openhtmltopdf-renderer.jar public/jars/openhtmltopdf-renderer.jar",
+    "build:jar": "mvn -q -f java-lib/openhtmltopdf-renderer/pom.xml clean package && cp java-lib/openhtmltopdf-renderer/target/openhtmltopdf-renderer.jar public/jars/openhtmltopdf-renderer.jar",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro"

@@ -10,7 +10,7 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>8</maven.compiler.release>
-    <openhtml.version>1.4.1</openhtml.version>
+    <openhtml.version>1.5.5</openhtml.version>
     <jsoup.version>1.24.1</jsoup.version>
   </properties>
 
@@ -32,10 +32,44 @@
       <artifactId>openhtmltopdf-pdfbox</artifactId>
       <version>${openhtml.version}</version>
     </dependency>
+
+    <dependency>
+      <groupId>io.github.openhtmltopdf</groupId>
+      <artifactId>openhtmltopdf-svg-support</artifactId>
+      <version>${openhtml.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.github.openhtmltopdf</groupId>
+      <artifactId>openhtmltopdf-rtl-support</artifactId>
+      <version>${openhtml.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>io.github.openhtmltopdf</groupId>
+      <artifactId>openhtmltopdf-objects</artifactId>
+      <version>${openhtml.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>com.google.zxing</groupId>
+      <artifactId>javase</artifactId>
+      <version>3.4.0</version>
+    </dependency>
   </dependencies>
 
   <build>
     <finalName>openhtmltopdf-renderer</finalName>
+
+    <resources>
+      <resource>
+        <directory>${project.basedir}/../../fonts</directory>
+        <targetPath>fonts</targetPath>
+        <includes>
+          <include>*.ttf</include>
+        </includes>
+      </resource>
+    </resources>
 
     <plugins>
       <plugin>
@@ -57,6 +91,12 @@
             <configuration>
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <filters>
+                <filter>
+                  <artifact>org.apache.xmlgraphics:batik-bridge</artifact>
+                  <excludes>
+                    <exclude>org/apache/batik/bridge/CursorManager*.class</exclude>
+                  </excludes>
+                </filter>
                 <filter>
                   <artifact>*:*</artifact>
                   <excludes>
