@@ -8,7 +8,12 @@ const exampleFiles = import.meta.glob('../examples/*.html', {
 }) as Record<string, string>;
 
 const examples = Object.entries(exampleFiles)
-	.sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+	.sort(([a], [b]) => {
+		if (a.endsWith('/hello-world.html')) return -1;
+		if (b.endsWith('/hello-world.html')) return  1;
+
+		return a.localeCompare(b, undefined, { numeric: true });
+	})
 	.map(([path, html]) => {
 		const label = path.split('/').pop()?.replace(/\.html$/i, '') ?? '';
 
