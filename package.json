@@ -25,5 +25,8 @@
     "astro": "^7.5.2",
     "astro-icon": "^1.2.0",
     "codemirror": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
   }
 }
