@@ -61,16 +61,6 @@
   <build>
     <finalName>openhtmltopdf-renderer</finalName>
 
-    <resources>
-      <resource>
-        <directory>${project.basedir}/../../fonts</directory>
-        <targetPath>fonts</targetPath>
-        <includes>
-          <include>*.ttf</include>
-        </includes>
-      </resource>
-    </resources>
-
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

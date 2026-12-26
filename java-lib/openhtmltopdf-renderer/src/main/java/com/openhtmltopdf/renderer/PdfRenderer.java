@@ -1,8 +1,10 @@
 package com.openhtmltopdf.renderer;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URL;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,8 +23,6 @@ import org.jsoup.Jsoup;
 import org.jsoup.helper.W3CDom;
 
 public final class PdfRenderer {
-    private static final String DEFAULT_BASE_URI = "classpath:/";
-
     private PdfRenderer() {
     }
 
@@ -31,18 +31,7 @@ public final class PdfRenderer {
     *
     * @param html       the HTML document to render
     * @param outputPath destination path
-    * @return diagnostic messages
-    */
-    public static String renderPdf(String html, String outputPath) {
-        return renderPdf(html, outputPath, DEFAULT_BASE_URI);
-    }
-
-    /**
-    * Renders the supplied HTML to a PDF file.
-    *
-    * @param html       the HTML document to render
-    * @param outputPath destination path
-    * @param baseUri    base URI used to resolve relative resources, or {@code null}
+    * @param baseUri    base URI used to resolve relative resources
     * @return diagnostic messages
     */
     public static String renderPdf(String html, String outputPath, String baseUri) {
@@ -52,8 +41,10 @@ public final class PdfRenderer {
         if (outputPath == null || outputPath.trim().isEmpty()) {
             return "FATAL: No output path provided!";
         }
+        if (baseUri == null || baseUri.trim().isEmpty()) {
+            return "FATAL: No base URI provided!";
+        }
 
-        String resolvedBaseUri = baseUri == null ? DEFAULT_BASE_URI : baseUri;
         File outputFile = new File(outputPath);
         List<Diagnostic> diagnostics = new ArrayList<>();
 
@@ -63,17 +54,17 @@ public final class PdfRenderer {
                 parent.mkdirs();
             }
 
-            org.w3c.dom.Document document = W3CDom.convert(Jsoup.parse(html, resolvedBaseUri));
+            org.w3c.dom.Document document = W3CDom.convert(Jsoup.parse(html, baseUri));
 
             try (OutputStream output = Files.newOutputStream(outputFile.toPath())) {
                 PdfRendererBuilder builder = new PdfRendererBuilder();
 
-                builder.withW3cDocument(document, resolvedBaseUri);
+                builder.withW3cDocument(document, baseUri);
 
-                builder.useFont(() -> font("SourceSansPro-Regular.ttf"), "Source Sans Pro", 400, FontStyle.NORMAL, true);
-                builder.useFont(() -> font("Karla-Bold.ttf"), "Karla", 700, FontStyle.NORMAL, true);
-                builder.useFont(() -> font("NotoNaskhArabic-Regular.ttf"), "Noto Naskh Arabic", 400, FontStyle.NORMAL, true);
-                builder.useFont(() -> font("NotoSansJP-Regular.ttf"), "Noto Sans JP", 400, FontStyle.NORMAL, true);
+                builder.useFont(() -> font(baseUri, "SourceSansPro-Regular.ttf"), "Source Sans Pro", 400, FontStyle.NORMAL, true);
+                builder.useFont(() -> font(baseUri, "Karla-Bold.ttf"), "Karla", 700, FontStyle.NORMAL, true);
+                builder.useFont(() -> font(baseUri, "NotoNaskhArabic-Regular.ttf"), "Noto Naskh Arabic", 400, FontStyle.NORMAL, true);
+                builder.useFont(() -> font(baseUri, "NotoSansJP-Regular.ttf"), "Noto Sans JP", 400, FontStyle.NORMAL, true);
                 builder.useFontKerning(true);
 
                 builder.useSVGDrawer(new BatikSVGDrawer());
@@ -97,7 +88,13 @@ public final class PdfRenderer {
             .collect(Collectors.joining("\r\n"));
     }
 
-    private static InputStream font(String name) {
-        return PdfRenderer.class.getResourceAsStream("/fonts/" + name);
+    private static InputStream font(String baseUri, String name) {
+        String path = "fonts/" + name;
+
+        try {
+            return new URL(new URL(baseUri), path).openStream();
+        } catch (IOException e) {
+            throw new RuntimeException("Unable to load font " + name, e);
+        }
     }
 }

@@ -106,7 +106,7 @@ import Pane from './Pane.astro';
 	import { getActiveExampleName, getEditorHtml } from '../scripts/editorState';
 
 	type CheerpJRenderer = {
-		renderPdf(html: string, outputPath: string): Promise<string>;
+		renderPdf(html: string, outputPath: string, baseUri: string): Promise<string>;
 	};
 
 	type ViewerLayout = {
@@ -306,7 +306,8 @@ import Pane from './Pane.astro';
 			const renderer = await loadRenderer();
 			renderButton.textContent = 'Rendering…';
 
-			const result = await renderer.renderPdf(html, OUTPUT_PATH);
+			const baseUri = new URL('./', document.baseURI).href;
+			const result = await renderer.renderPdf(html, OUTPUT_PATH, baseUri);
 			const logs = typeof result === 'string' ? result : String(result ?? '');
 
 			showLogs(logs);
