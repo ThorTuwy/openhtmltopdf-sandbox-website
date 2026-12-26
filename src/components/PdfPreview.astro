@@ -28,7 +28,7 @@ import Pane from './Pane.astro';
 
 	<div class="preview-area">
 		<div id="preview-logs" class="log-panel" hidden></div>
-		<iframe id="pdf-preview" class="pdf-preview" title="Rendered PDF preview" hidden></iframe>
+		<embedpdf-viewer id="pdf-preview" class="pdf-preview" hidden></embedpdf-viewer>
 	</div>
 </Pane>
 
@@ -86,7 +86,9 @@ import Pane from './Pane.astro';
 		display: block;
 		width: 100%;
 		height: 100%;
+		min-width: 0;
 		min-height: 0;
+		overflow: hidden;
 		border: 0;
 		background: var(--bg);
 	}
@@ -101,30 +103,58 @@ import Pane from './Pane.astro';
 	import { basicSetup, EditorView } from 'codemirror';
 	import { Compartment, EditorState } from '@codemirror/state';
 	import { oneDark } from '@codemirror/theme-one-dark';
-	import { getEditorHtml } from '../scripts/editorState';
+	import { getActiveExampleName, getEditorHtml } from '../scripts/editorState';
 
 	type CheerpJRenderer = {
 		renderPdf(html: string, outputPath: string): Promise<string>;
 	};
 
+	type ViewerLayout = {
+		tabs(mode: 'always' | 'never' | 'auto'): unknown;
+	};
+
+	type ViewerTheme = {
+		preference: 'light' | 'dark';
+	};
+
+	type EmbedPdfViewer = {
+		documents: {
+			open(source: { kind: 'bytes'; bytes: Uint8Array }, options: { name: string }): Promise<unknown>;
+		};
+	};
+
+	type EmbedPdfViewerElement = HTMLElement & {
+		config?: {
+			theme: ViewerTheme;
+			layout: (layout: ViewerLayout) => unknown;
+		};
+		theme?: ViewerTheme;
+		viewer?: EmbedPdfViewer;
+	};
+
 	const JAR_PATH = '/app/jars/openhtmltopdf-renderer.jar';
 	const OUTPUT_PATH = '/files/output.pdf';
+	const EMBEDPDF_URL = 'https://cdn.jsdelivr.net/npm/@embedpdf/viewer@3.10.0/dist/embedpdf.js';
 
 	const renderButton = document.querySelector<HTMLButtonElement>('#render-pdf');
 	const logsButton = document.querySelector<HTMLButtonElement>('#toggle-logs');
 	const logPanel = document.querySelector<HTMLElement>('#preview-logs');
 	const previewArea = document.querySelector<HTMLElement>('.preview-area');
-	const previewFrame = document.querySelector<HTMLIFrameElement>('#pdf-preview');
+	const previewViewer = document.querySelector<EmbedPdfViewerElement>('#pdf-preview');
 
-	if (!renderButton || !logsButton || !logPanel || !previewArea || !previewFrame) {
+	if (!renderButton || !logsButton || !logPanel || !previewArea || !previewViewer) {
 		throw new Error('PDF preview elements missing from DOM');
 	}
 
 	let rendererPromise: Promise<CheerpJRenderer> | null = null;
-	let currentObjectUrl: string | null = null;
+	let embedPdfPromise: Promise<void> | null = null;
+	let embedPdfReady = false;
 
 	const logThemeCompartment = new Compartment();
 	const getLogTheme = () => (document.documentElement.dataset.theme === 'dark' ? oneDark : []);
+	const getViewerTheme = (): ViewerTheme => ({
+		preference: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+	});
 
 	const logsView = new EditorView({
 		doc: 'No logs yet.',
@@ -146,6 +176,9 @@ import Pane from './Pane.astro';
 		logsView.dispatch({
 			effects: logThemeCompartment.reconfigure(getLogTheme()),
 		});
+		if (embedPdfReady) {
+			previewViewer.theme = getViewerTheme();
+		}
 	}).observe(document.documentElement, {
 		attributes: true,
 		attributeFilter: ['data-theme'],
@@ -215,10 +248,52 @@ import Pane from './Pane.astro';
 		setLogsText(text.trim() ? text : 'No diagnostics.');
 	};
 
+	const loadEmbedPdf = () => {
+		if (!embedPdfPromise) {
+			embedPdfPromise = import(EMBEDPDF_URL)
+				.then(() => customElements.whenDefined('embedpdf-viewer'))
+				.then(() => undefined)
+				.catch((error) => {
+					embedPdfPromise = null;
+					throw error;
+				});
+		}
+
+		return embedPdfPromise;
+	};
+
+	const ensureEmbedPdfViewer = async () => {
+		await loadEmbedPdf();
+
+		if (previewViewer.viewer) {
+			return previewViewer.viewer;
+		}
+
+		const ready = new Promise<void>((resolve) => {
+			previewViewer.addEventListener('epdf:ready', () => resolve(), { once: true });
+		});
+
+		previewViewer.hidden = false;
+		previewViewer.config = {
+			theme: getViewerTheme(),
+			layout: (layout) => layout.tabs('always'),
+		};
+
+		await ready;
+
+		if (!previewViewer.viewer) {
+			throw new Error('EmbedPDF viewer is not available.');
+		}
+
+		embedPdfReady = true;
+		return previewViewer.viewer;
+	};
+
 	renderButton.addEventListener('click', async () => {
 		if (renderButton.disabled) return;
 
 		const html = getEditorHtml();
+		const exampleName = getActiveExampleName() || 'example';
 
 		renderButton.disabled = true;
 		renderButton.textContent = 'Loading CheerpJ…';
@@ -246,17 +321,10 @@ import Pane from './Pane.astro';
 			}
 
 			const fileBlob = await cjFileBlob(OUTPUT_PATH);
-			const pdfBlob = new Blob([fileBlob], { type: 'application/pdf' });
-			const nextObjectUrl = URL.createObjectURL(pdfBlob);
-			const previousObjectUrl = currentObjectUrl;
+			const bytes = new Uint8Array(await fileBlob.arrayBuffer());
+			const viewer = await ensureEmbedPdfViewer();
 
-			currentObjectUrl = nextObjectUrl;
-			previewFrame.src = nextObjectUrl;
-			previewFrame.hidden = false;
-
-			if (previousObjectUrl) {
-				URL.revokeObjectURL(previousObjectUrl);
-			}
+			await viewer.documents.open({ kind: 'bytes', bytes }, { name: exampleName });
 		} catch (error) {
 			const message = errorMessage(error);
 			showLogs(message.startsWith('FATAL:') ? message : `FATAL: ${message}`);
