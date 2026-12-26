@@ -2,9 +2,10 @@
 interface Props {
 	label: string;
 	toolbarAlign?: 'start' | 'between';
+	flush?: boolean;
 }
 
-const { label, toolbarAlign = 'start' } = Astro.props;
+const { label, toolbarAlign = 'start', flush = false } = Astro.props;
 ---
 
 <section class="pane" aria-label={label}>
@@ -12,7 +13,7 @@ const { label, toolbarAlign = 'start' } = Astro.props;
 		<slot name="toolbar" />
 	</div>
 
-	<div class="pane-content">
+	<div class:list={['pane-content', { 'pane-content--flush': flush }]}>
 		<slot />
 	</div>
 </section>
@@ -22,6 +23,7 @@ const { label, toolbarAlign = 'start' } = Astro.props;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		min-height: 0;
 		background: var(--bg);
 	}
 
@@ -46,8 +48,16 @@ const { label, toolbarAlign = 'start' } = Astro.props;
 	}
 
 	.pane-content {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
+		min-height: 0;
 		padding: 1rem;
+	}
+
+	.pane-content--flush {
+		overflow: hidden;
+		padding: 0;
 	}
 
 	@media (max-width: 900px) {

@@ -18,6 +18,7 @@ import PdfPreview from '../components/PdfPreview.astro';
 <style>
 	.workspace {
 		flex: 1;
+		min-height: 0;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 1px;
@@ -27,6 +28,7 @@ import PdfPreview from '../components/PdfPreview.astro';
 	@media (max-width: 700px) {
 		.workspace {
 			grid-template-columns: 1fr;
+			grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 		}
 	}
 </style>

@@ -1,10 +1,24 @@
 ---
 import Pane from './Pane.astro';
 
-const examples = ['Example 1', 'Example 2', 'Example 3', 'Example 4'];
+const exampleFiles = import.meta.glob('../examples/*.html', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+}) as Record<string, string>;
+
+const examples = Object.entries(exampleFiles)
+	.sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+	.map(([path, html]) => {
+		const label = path.split('/').pop()?.replace(/\.html$/i, '') ?? '';
+
+		return { label, html };
+	});
+
+const examplesJson = JSON.stringify(examples.map((example) => example.html)).replace(/</g, '\\u003c');
 ---
 
-<Pane label="Editor">
+<Pane label="Editor" flush>
 	<Fragment slot="toolbar">
 		{
 			examples.map((example, index) => (
@@ -12,25 +26,104 @@ const examples = ['Example 1', 'Example 2', 'Example 3', 'Example 4'];
 					class:list={['control', 'example-button', { 'is-active': index === 0 }]}
 					type="button"
 					aria-pressed={index === 0 ? 'true' : 'false'}
+					data-example-index={index}
 				>
-					{example}
+					{example.label}
 				</button>
 			))
 		}
 	</Fragment>
+
+	<div id="editor" class="editor"></div>
+	<script type="application/json" id="editor-examples" set:html={examplesJson}></script>
 </Pane>
 
+<style>
+	.editor {
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.editor :global(.cm-editor) {
+		height: 100%;
+		font-size: 13px;
+	}
+
+	.editor :global(.cm-focused) {
+		outline: none;
+	}
+</style>
+
 <script>
+	import { basicSetup, EditorView } from 'codemirror';
+	import { html } from '@codemirror/lang-html';
+	import { indentUnit } from '@codemirror/language';
+	import { Compartment, EditorState } from '@codemirror/state';
+	import { keymap } from '@codemirror/view';
+	import { indentWithTab } from '@codemirror/commands';
+	import { oneDark } from '@codemirror/theme-one-dark';
+
+	const themeCompartment = new Compartment();
+	const getTheme = () => (document.documentElement.dataset.theme === 'dark' ? oneDark : []);
+
+	const editorElement = document.querySelector<HTMLElement>('#editor');
+	const examplesElement = document.querySelector<HTMLScriptElement>('#editor-examples');
 	const buttons = [...document.querySelectorAll<HTMLButtonElement>('.example-button')];
 
-	buttons.forEach((button) => {
+	if (!editorElement || !examplesElement) {
+		throw new Error('Editor or examples missing from DOM');
+	}
+
+	const exampleDocs: string[] = JSON.parse(examplesElement.textContent ?? '[]');
+	let activeIndex = 0;
+
+	const view = new EditorView({
+		doc: exampleDocs[0] ?? '',
+		extensions: [
+			basicSetup,
+			html(),
+			themeCompartment.of(getTheme()),
+			indentUnit.of('  '),
+			EditorState.tabSize.of(2),
+			EditorView.lineWrapping,
+			EditorView.contentAttributes.of({
+				'aria-label': 'HTML editor',
+				spellcheck: 'false',
+			}),
+			keymap.of([indentWithTab]),
+		],
+		parent: editorElement,
+	});
+
+	new MutationObserver(() => {
+		view.dispatch({
+			effects: themeCompartment.reconfigure(getTheme()),
+		});
+	}).observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ['data-theme'],
+	});
+
+	buttons.forEach((button, index) => {
 		button.addEventListener('click', () => {
-			buttons.forEach((item) => {
-				const isActive = item === button;
+			if (index === activeIndex) return;
+
+			activeIndex = index;
+
+			view.dispatch({
+				changes: { from: 0, to: view.state.doc.length, insert: exampleDocs[index] ?? '' },
+				selection: { anchor: 0 },
+				scrollIntoView: true,
+			});
+
+			buttons.forEach((item, itemIndex) => {
+				const isActive = itemIndex === index;
 
 				item.classList.toggle('is-active', isActive);
 				item.setAttribute('aria-pressed', String(isActive));
 			});
 		});
 	});
+
 </script>
