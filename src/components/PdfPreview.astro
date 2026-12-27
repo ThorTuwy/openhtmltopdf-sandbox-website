@@ -138,6 +138,7 @@ import Pane from './Pane.astro';
 		: `${import.meta.env.BASE_URL}/`;
 	const JAR_PATH = `/app${BASE_URL}jars/openhtmltopdf-renderer.jar`;
 	const OUTPUT_PATH = '/files/output.pdf';
+	const WARMUP_PATH = '/files/warmup.pdf';
 	const EMBEDPDF_URL = 'https://cdn.jsdelivr.net/npm/@embedpdf/viewer@3.10.0/dist/embedpdf.js';
 
 	const renderButton = document.querySelector<HTMLButtonElement>('#render-pdf');
@@ -151,6 +152,8 @@ import Pane from './Pane.astro';
 	}
 
 	let rendererPromise: Promise<CheerpJRenderer> | null = null;
+	let warmupPromise: Promise<void> | null = null;
+	let userRenderStarted = false;
 	let embedPdfPromise: Promise<void> | null = null;
 	let embedPdfReady = false;
 
@@ -293,6 +296,22 @@ import Pane from './Pane.astro';
 		return previewViewer.viewer;
 	};
 
+	const warmupRenderer = () => {
+		if (!warmupPromise) {
+			const baseUri = new URL('./', document.baseURI).href;
+			warmupPromise = loadRenderer()
+				.then((renderer) =>
+					renderer.renderPdf('<html><body></body></html>', WARMUP_PATH, baseUri),
+				)
+				.then(() => undefined)
+				.catch(() => {
+					warmupPromise = null;
+				});
+		}
+
+		return warmupPromise;
+	};
+
 	const schedulePrewarm = () => {
 		const connection = (
 			navigator as Navigator & { connection?: { saveData?: boolean } }
@@ -301,8 +320,10 @@ import Pane from './Pane.astro';
 		if (connection?.saveData) return;
 
 		const start = () => {
-			void loadRenderer().catch(() => {});
+			if (userRenderStarted) return;
+
 			void loadEmbedPdf().catch(() => {});
+			void warmupRenderer();
 		};
 
 		const run = () => {
@@ -325,6 +346,8 @@ import Pane from './Pane.astro';
 	renderButton.addEventListener('click', async () => {
 		if (renderButton.disabled) return;
 
+		userRenderStarted = true;
+
 		const html = getEditorHtml();
 		const exampleName = getActiveExampleName() || 'example';
 
@@ -334,6 +357,10 @@ import Pane from './Pane.astro';
 		try {
 			if (!html.trim()) {
 				throw new Error('FATAL: No content provided!');
+			}
+
+			if (warmupPromise) {
+				await warmupPromise;
 			}
 
 			const renderer = await loadRenderer();
