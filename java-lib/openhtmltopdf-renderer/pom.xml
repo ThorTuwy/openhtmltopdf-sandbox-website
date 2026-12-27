@@ -54,7 +54,7 @@
     <dependency>
       <groupId>com.google.zxing</groupId>
       <artifactId>javase</artifactId>
-      <version>3.4.0</version>
+      <version>3.6.0</version>
     </dependency>
   </dependencies>
 
@@ -65,13 +65,13 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.13.0</version>
+        <version>3.16.0</version>
       </plugin>
 
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
-        <version>3.6.0</version>
+        <version>3.6.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -96,6 +96,16 @@
                   </includes>
                 </filter>
                 <filter>
+                  <artifact>org.apache.pdfbox:fontbox</artifact>
+                  <includes>
+                    <include>org/apache/fontbox/**/*.class</include>
+                    <include>org/apache/fontbox/cmap/Identity-H</include>
+                    <include>org/apache/fontbox/cmap/Identity-V</include>
+                    <include>META-INF/LICENSE*</include>
+                    <include>META-INF/NOTICE*</include>
+                  </includes>
+                </filter>
+                <filter>
                   <artifact>org.apache.xmlgraphics:*</artifact>
                   <includes>
                     <include>org/apache/batik/**</include>
@@ -103,6 +113,8 @@
                   </includes>
                   <excludes>
                     <exclude>org/apache/batik/bridge/CursorManager*.class</exclude>
+                    <exclude>org/apache/batik/dom/svg/resources/*.dtd</exclude>
+                    <exclude>org/apache/batik/dom/svg/resources/*.mod</exclude>
                   </excludes>
                 </filter>
                 <filter>
@@ -113,6 +125,7 @@
                     <exclude>META-INF/*.RSA</exclude>
                     <exclude>META-INF/MANIFEST.MF</exclude>
                     <exclude>META-INF/services/javax.imageio.spi.*</exclude>
+                    <exclude>META-INF/maven/**</exclude>
                   </excludes>
                 </filter>
               </filters>
@@ -123,6 +136,48 @@
             </configuration>
           </execution>
         </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>com.github.wvengen</groupId>
+        <artifactId>proguard-maven-plugin</artifactId>
+        <version>2.7.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>proguard</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <proguardVersion>7.10.0</proguardVersion>
+          <injar>${project.build.finalName}.jar</injar>
+          <proguardInclude>${project.basedir}/proguard.conf</proguardInclude>
+          <includeDependency>false</includeDependency>
+          <attach>false</attach>
+          <libs>
+            <lib>${java.home}/jmods/java.base.jmod</lib>
+            <lib>${java.home}/jmods/java.logging.jmod</lib>
+            <lib>${java.home}/jmods/java.desktop.jmod</lib>
+            <lib>${java.home}/jmods/java.xml.jmod</lib>
+            <lib>${java.home}/jmods/java.datatransfer.jmod</lib>
+            <lib>${java.home}/jmods/java.prefs.jmod</lib>
+            <lib>${java.home}/jmods/java.sql.jmod</lib>
+          </libs>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>com.guardsquare</groupId>
+            <artifactId>proguard-base</artifactId>
+            <version>7.10.0</version>
+          </dependency>
+          <dependency>
+            <groupId>com.guardsquare</groupId>
+            <artifactId>proguard-core</artifactId>
+            <version>9.4.1</version>
+          </dependency>
+        </dependencies>
       </plugin>
     </plugins>
   </build>
