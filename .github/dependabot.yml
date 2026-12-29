@@ -6,6 +6,9 @@ updates:
       interval: 'daily'
     allow:
       - dependency-name: 'io.github.openhtmltopdf:*'
+    cooldown:
+      exclude:
+        - 'io.github.openhtmltopdf:*'
     groups:
       openhtmltopdf:
         patterns:
