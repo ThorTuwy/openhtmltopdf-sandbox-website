@@ -10,8 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  pages: write
-  id-token: write
+  actions: write
 
 concurrency:
   group: dependabot-auto-merge-${{ github.event.pull_request.number }}
@@ -63,8 +62,8 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  deploy:
-    needs: merge
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ref: ${{ github.event.pull_request.base.ref }}
+      - name: Trigger GitHub Pages deployment
+        run: gh workflow run deploy.yml --ref "$BASE_REF" --repo "$GITHUB_REPOSITORY"
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
