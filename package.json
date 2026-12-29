@@ -28,5 +28,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12"
-  }
+  },
+  "packageManager": "pnpm@12.16.1"
 }
